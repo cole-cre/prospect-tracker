@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acadiana Industrial Prospect Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: #0F0F0D;
+      color: #E8E0D0;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    #header {
+      border-bottom: 1px solid #2A2A25;
+      padding: 28px 36px 20px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #161612 0%, #0F0F0D 100%);
+    }
+    #header .eyebrow {
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: #6B6B55;
+      font-family: monospace;
+      margin-bottom: 6px;
+    }
+    #header h1 {
+      font-size: 28px;
+      font-weight: normal;
+      letter-spacing: -0.5px;
+      color: #E8E0D0;
+    }
+    #header .right {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    #prop-count {
+      font-size: 12px;
+      color: #6B6B55;
+      font-family: monospace;
+    }
+    #add-btn {
+      background: #C4872A;
+      color: #0F0F0D;
+      border: none;
+      padding: 9px 20px;
+      font-size: 12px;
+      font-family: monospace;
+      letter-spacing: 2px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    #add-btn:hover { background: #D4972A; }
+
+    /* Filter bar */
+    #filter-bar {
+      padding: 14px 36px;
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid #1A1A16;
+    }
+    .filter-btn {
+      background: transparent;
+      color: #4A4A3A;
+      border: 1px solid #2A2A20;
+      padding: 5px 14px;
+      font-size: 11px;
+      font-family: monospace;
+      letter-spacing: 2px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+    .filter-btn.active-all { background: #2A2A22; color: #E8E0D0; border-color: #3A3A30; }
+    .filter-btn.active-cold { background: #4B6EAF22; color: #4B6EAF; border-color: #4B6EAF66; }
+    .filter-btn.active-warm { background: #C4872A22; color: #C4872A; border-color: #C4872A66; }
+    .filter-btn.active-active { background: #2A7A4B22; color: #2A7A4B; border-color: #2A7A4B66; }
+    .filter-btn.active-dead { background: #6B6B6B22; color: #6B6B6B; border-color: #6B6B6B66; }
+
+    /* Main layout */
+    #main {
+      display: flex;
+      height: calc(100vh - 130px);
+    }
+
+    /* List */
+    #list {
+      width: 100%;
+      overflow-y: auto;
+      transition: width 0.2s;
+    }
+    #list.split { width: 45%; border-right: 1px solid #2A2A25; }
+
+    .prospect-row {
+      padding: 18px 36px;
+      border-bottom: 1px solid #1A1A16;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .prospect-row:hover { background: #131310; }
+    .prospect-row.selected { background: #161612; }
+    .prospect-row .addr { font-size: 15px; color: #E8E0D0; margin-bottom: 4px; }
+    .prospect-row .sub { font-size: 12px; color: #6B6B55; font-family: monospace; }
+
+    .status-badge {
+      padding: 3px 10px;
+      font-size: 10px;
+      font-family: monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .badge-cold { background: #4B6EAF22; color: #4B6EAF; border: 1px solid #4B6EAF44; }
+    .badge-warm { background: #C4872A22; color: #C4872A; border: 1px solid #C4872A44; }
+    .badge-active { background: #2A7A4B22; color: #2A7A4B; border: 1px solid #2A7A4B44; }
+    .badge-dead { background: #6B6B6B22; color: #6B6B6B; border: 1px solid #6B6B6B44; }
+
+    #empty-msg {
+      padding: 48px;
+      text-align: center;
+      color: #4A4A3A;
+      font-family: monospace;
+      font-size: 13px;
+      display: none;
+    }
+
+    /* Detail panel */
+    #detail {
+      flex: 1;
+      padding: 28px 32px;
+      overflow-y: auto;
+      display: none;
+    }
+    #detail.visible { display: block; }
+    #detail .section-label {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: #6B6B55;
+      font-family: monospace;
+      margin-bottom: 16px;
+    }
+    #detail .detail-address { font-size: 20px; margin-bottom: 6px; }
+    .detail-field { border-bottom: 1px solid #1A1A16; padding-bottom: 12px; margin-bottom: 12px; }
+    .detail-field .field-label { font-size: 10px; letter-spacing: 3px; color: #6B6B55; font-family: monospace; margin-bottom: 4px; }
+    .detail-field .field-val { font-size: 14px; color: #D0C8B8; }
+    .notes-label { font-size: 10px; letter-spacing: 3px; color: #6B6B55; font-family: monospace; margin-bottom: 6px; }
+    .notes-val { font-size: 13px; color: #A09880; line-height: 1.6; }
+    #detail-actions { display: flex; gap: 10px; margin-top: 28px; }
+    #edit-btn {
+      background: transparent; border: 1px solid #3A3A30; color: #C4872A;
+      padding: 8px 18px; font-size: 11px; font-family: monospace; letter-spacing: 2px; cursor: pointer;
+    }
+    #edit-btn:hover { background: #C4872A11; }
+    #delete-btn {
+      background: transparent; border: 1px solid #2A1A1A; color: #6B4040;
+      padding: 8px 18px; font-size: 11px; font-family: monospace; letter-spacing: 2px; cursor: pointer;
+    }
+    #delete-btn:hover { background: #6B404011; }
+
+    /* Modal */
+    #modal-overlay {
+      position: fixed; inset: 0; background: #000000CC;
+      display: none; align-items: center; justify-content: center; z-index: 100;
+    }
+    #modal-overlay.visible { display: flex; }
+    #modal {
+      background: #161612; border: 1px solid #2A2A25;
+      padding: 32px; width: 480px; max-height: 90vh; overflow-y: auto;
+    }
+    #modal-title { font-size: 11px; letter-spacing: 4px; color: #6B6B55; font-family: monospace; margin-bottom: 20px; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 10px; letter-spacing: 3px; color: #6B6B55; font-family: monospace; margin-bottom: 6px; display: block; }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; background: #0F0F0D; border: 1px solid #2A2A22; color: #E8E0D0;
+      padding: 9px 12px; font-size: 13px; font-family: 'Georgia', serif;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none; border-color: #C4872A55;
+    }
+    .form-textarea { resize: vertical; }
+    #modal-actions { display: flex; gap: 10px; margin-top: 8px; }
+    #save-btn {
+      background: #C4872A; color: #0F0F0D; border: none;
+      padding: 10px 24px; font-size: 11px; font-family: monospace; letter-spacing: 2px; cursor: pointer; font-weight: bold;
+    }
+    #save-btn:hover { background: #D4972A; }
+    #cancel-btn {
+      background: transparent; border: 1px solid #2A2A22; color: #6B6B55;
+      padding: 10px 20px; font-size: 11px; font-family: monospace; letter-spacing: 2px; cursor: pointer;
+    }
+    #cancel-btn:hover { color: #E8E0D0; border-color: #4A4A3A; }
+
+    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.5); }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div>
+    <div class="eyebrow">ACADIANA INDUSTRIAL</div>
+    <h1>Prospect Tracker</h1>
+  </div>
+  <div class="right">
+    <div id="prop-count">0 properties</div>
+    <button id="add-btn">+ ADD</button>
+  </div>
+</div>
+
+<div id="filter-bar">
+  <button class="filter-btn active-all" data-filter="all">All</button>
+  <button class="filter-btn" data-filter="cold">Cold</button>
+  <button class="filter-btn" data-filter="warm">Warm</button>
+  <button class="filter-btn" data-filter="active">Active</button>
+  <button class="filter-btn" data-filter="dead">Dead</button>
+</div>
+
+<div id="main">
+  <div id="list">
+    <div id="empty-msg">No prospects yet. Add one above.</div>
+  </div>
+  <div id="detail">
+    <div class="section-label">PROPERTY DETAIL</div>
+    <div class="detail-address" id="d-address"></div>
+    <span class="status-badge" id="d-status-badge"></span>
+    <div style="margin-top: 28px;">
+      <div class="detail-field"><div class="field-label">SIZE</div><div class="field-val" id="d-sqft"></div></div>
+      <div class="detail-field"><div class="field-label">INDUSTRIAL PARK</div><div class="field-val" id="d-park"></div></div>
+      <div class="detail-field"><div class="field-label">OWNER / ENTITY</div><div class="field-val" id="d-owner"></div></div>
+      <div class="detail-field"><div class="field-label">CONTACT</div><div class="field-val" id="d-contact"></div></div>
+      <div class="detail-field"><div class="field-label">PHONE</div><div class="field-val" id="d-phone"></div></div>
+      <div class="detail-field"><div class="field-label">LAST CONTACT</div><div class="field-val" id="d-lastContact"></div></div>
+      <div><div class="notes-label">NOTES</div><div class="notes-val" id="d-notes"></div></div>
+    </div>
+    <div id="detail-actions">
+      <button id="edit-btn">EDIT</button>
+      <button id="delete-btn">DELETE</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay">
+  <div id="modal">
+    <div id="modal-title">NEW PROSPECT</div>
+    <div class="form-group"><label class="form-label">ADDRESS</label><input class="form-input" id="f-address" type="text" /></div>
+    <div class="form-group"><label class="form-label">SIZE (SF)</label><input class="form-input" id="f-sqft" type="text" /></div>
+    <div class="form-group"><label class="form-label">INDUSTRIAL PARK</label><input class="form-input" id="f-park" type="text" /></div>
+    <div class="form-group"><label class="form-label">OWNER / ENTITY</label><input class="form-input" id="f-owner" type="text" /></div>
+    <div class="form-group"><label class="form-label">CONTACT NAME</label><input class="form-input" id="f-contact" type="text" /></div>
+    <div class="form-group"><label class="form-label">PHONE</label><input class="form-input" id="f-phone" type="text" /></div>
+    <div class="form-group"><label class="form-label">LAST CONTACT DATE</label><input class="form-input" id="f-lastContact" type="date" /></div>
+    <div class="form-group">
+      <label class="form-label">STATUS</label>
+      <select class="form-select" id="f-status">
+        <option value="cold">Cold</option>
+        <option value="warm">Warm</option>
+        <option value="active">Active</option>
+        <option value="dead">Dead</option>
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:24px"><label class="form-label">NOTES</label><textarea class="form-textarea" id="f-notes" rows="3"></textarea></div>
+    <div id="modal-actions">
+      <button id="save-btn">SAVE</button>
+      <button id="cancel-btn">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STATUS = {
+    cold:   { label: "Cold",   color: "#4B6EAF" },
+    warm:   { label: "Warm",   color: "#C4872A" },
+    active: { label: "Active", color: "#2A7A4B" },
+    dead:   { label: "Dead",   color: "#6B6B6B" },
+  };
+
+  let prospects = JSON.parse(localStorage.getItem("prospects") || "[]");
+  let currentFilter = "all";
+  let selectedId = null;
+  let editingId = null;
+
+  function save() { localStorage.setItem("prospects", JSON.stringify(prospects)); }
+
+  function render() {
+    const list = document.getElementById("list");
+    const emptyMsg = document.getElementById("empty-msg");
+    const filtered = currentFilter === "all" ? prospects : prospects.filter(p => p.status === currentFilter);
+
+    // Remove old rows
+    list.querySelectorAll(".prospect-row").forEach(r => r.remove());
+    emptyMsg.style.display = filtered.length === 0 ? "block" : "none";
+
+    filtered.forEach(p => {
+      const row = document.createElement("div");
+      row.className = "prospect-row" + (p.id === selectedId ? " selected" : "");
+      row.dataset.id = p.id;
+      row.innerHTML = `
+        <div>
+          <div class="addr">${p.address}</div>
+          <div class="sub">${p.owner || "—"}${p.sqft ? " · " + p.sqft + " SF" : ""}</div>
+        </div>
+        <span class="status-badge badge-${p.status}">${STATUS[p.status].label}</span>
+      `;
+      row.addEventListener("click", () => selectProspect(p.id === selectedId ? null : p.id));
+      list.appendChild(row);
+    });
+
+    document.getElementById("prop-count").textContent = prospects.length + " propert" + (prospects.length === 1 ? "y" : "ies");
+
+    // Split layout
+    const listEl = document.getElementById("list");
+    const detailEl = document.getElementById("detail");
+    if (selectedId !== null) {
+      listEl.classList.add("split");
+      detailEl.classList.add("visible");
+      renderDetail();
+    } else {
+      listEl.classList.remove("split");
+      detailEl.classList.remove("visible");
+    }
+  }
+
+  function renderDetail() {
+    const p = prospects.find(x => x.id === selectedId);
+    if (!p) return;
+    document.getElementById("d-address").textContent = p.address;
+    const badge = document.getElementById("d-status-badge");
+    badge.textContent = STATUS[p.status].label;
+    badge.className = "status-badge badge-" + p.status;
+    document.getElementById("d-sqft").textContent = p.sqft ? p.sqft + " SF" : "—";
+    document.getElementById("d-park").textContent = p.park || "—";
+    document.getElementById("d-owner").textContent = p.owner || "—";
+    document.getElementById("d-contact").textContent = p.contact || "—";
+    document.getElementById("d-phone").textContent = p.phone || "—";
+    document.getElementById("d-lastContact").textContent = p.lastContact || "—";
+    document.getElementById("d-notes").textContent = p.notes || "—";
+  }
+
+  function selectProspect(id) {
+    selectedId = id;
+    render();
+  }
+
+  // Filter buttons
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentFilter = btn.dataset.filter;
+      document.querySelectorAll(".filter-btn").forEach(b => {
+        b.className = "filter-btn";
+        if (b.dataset.filter === currentFilter) b.classList.add("active-" + currentFilter);
+      });
+      render();
+    });
+  });
+
+  // Add button
+  document.getElementById("add-btn").addEventListener("click", () => openModal(null));
+
+  // Edit button
+  document.getElementById("edit-btn").addEventListener("click", () => {
+    if (selectedId !== null) openModal(selectedId);
+  });
+
+  // Delete button
+  document.getElementById("delete-btn").addEventListener("click", () => {
+    if (selectedId === null) return;
+    prospects = prospects.filter(p => p.id !== selectedId);
+    selectedId = null;
+    save();
+    render();
+  });
+
+  function openModal(id) {
+    editingId = id;
+    const modal = document.getElementById("modal-overlay");
+    document.getElementById("modal-title").textContent = id ? "EDIT PROSPECT" : "NEW PROSPECT";
+    const fields = ["address","sqft","park","owner","contact","phone","lastContact","status","notes"];
+    if (id) {
+      const p = prospects.find(x => x.id === id);
+      fields.forEach(f => { document.getElementById("f-" + f).value = p[f] || ""; });
+    } else {
+      fields.forEach(f => { document.getElementById("f-" + f).value = f === "status" ? "cold" : ""; });
+    }
+    modal.classList.add("visible");
+  }
+
+  document.getElementById("save-btn").addEventListener("click", () => {
+    const address = document.getElementById("f-address").value.trim();
+    if (!address) return;
+    const fields = ["address","sqft","park","owner","contact","phone","lastContact","status","notes"];
+    const data = {};
+    fields.forEach(f => { data[f] = document.getElementById("f-" + f).value.trim(); });
+    if (editingId !== null) {
+      prospects = prospects.map(p => p.id === editingId ? { ...data, id: editingId } : p);
+    } else {
+      data.id = Date.now();
+      prospects.push(data);
+    }
+    save();
+    document.getElementById("modal-overlay").classList.remove("visible");
+    render();
+  });
+
+  document.getElementById("cancel-btn").addEventListener("click", () => {
+    document.getElementById("modal-overlay").classList.remove("visible");
+  });
+
+  // Close modal on overlay click
+  document.getElementById("modal-overlay").addEventListener("click", e => {
+    if (e.target === document.getElementById("modal-overlay")) {
+      document.getElementById("modal-overlay").classList.remove("visible");
+    }
+  });
+
+  // Init
+  render();
+</script>
+</body>
+</html>
